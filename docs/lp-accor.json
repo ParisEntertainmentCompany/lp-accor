@@ -1,5 +1,5 @@
 {
- "maj": "2026-12-15T17:23+01:00",
+ "maj": "2026-12-15T17:54+01:00",
  "categories": [
   "Pop Stars",
   "Rock/Metal",
@@ -93,7 +93,7 @@
   },
   {
    "t": "2026-27 aespa LIVE TOUR–SYNK:Complæxity",
-   "c": "Autres",
+   "c": "Pop Stars",
    "s": [
     "2027-02-02"
    ],
@@ -207,7 +207,7 @@
   },
   {
    "t": "KENSHI YONEZU",
-   "c": "Autres",
+   "c": "Pop Stars",
    "s": [
     "2027-02-26"
    ],
@@ -251,7 +251,7 @@
   },
   {
    "t": "MAGIC SYSTEM",
-   "c": "Autres",
+   "c": "Urbain moderne",
    "s": [
     "2027-03-21"
    ],
@@ -335,7 +335,7 @@
   },
   {
    "t": "CALEMA",
-   "c": "Autres",
+   "c": "Urbain moderne",
    "s": [
     "2027-04-25"
    ],
@@ -594,7 +594,7 @@
   },
   {
    "t": "MOSIMANN",
-   "c": "Autres",
+   "c": "Variété FR",
    "s": [
     "2027-10-16"
    ],
@@ -838,7 +838,7 @@
   },
   {
    "t": "THEA",
-   "c": "Autres",
+   "c": "Pop Stars",
    "s": [
     "2028-04-14"
    ],
