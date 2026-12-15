@@ -1,5 +1,5 @@
 {
- "maj": "2026-12-15T17:21+01:00",
+ "maj": "2026-12-15T17:22+01:00",
  "categories": [
   "Pop Stars",
   "Rock/Metal",
@@ -828,13 +828,13 @@
   },
   {
    "t": "ADÈLE CASTILLON",
-   "c": "Pop Stars",
+   "c": "Autres",
    "s": [
     "2028-04-10"
    ],
    "l": "https://www.accorarena.com/fr/programmation/adele-castillon--f0399",
    "i": "https://www.accorarena.com/uploads/aha/generated/w400,h400,fcrop,q85/5062b52e-1e88-4819-bbcb-44a413b6f4a9.jpg",
-   "auto": false
+   "auto": true
   },
   {
    "t": "THEA",
@@ -859,5 +859,7 @@
    "auto": false
   }
  ],
- "a_classer": []
+ "a_classer": [
+  "ADÈLE CASTILLON (2028-04-10) -> Autres [non classé ; sous-genre du site : POP ROCK FOLK]"
+ ]
 }
