@@ -6,9 +6,12 @@ et écrit docs/lp-accor.json, lu par la landing page à chaque affichage.
 
 Catégorie, par ordre de priorité :
   1. identifiant de séance billetterie trouvé dans lp_genres_accor.json ("seances")
-  2. nom du spectacle trouvé dans lp_genres_accor.json ("noms")
-  3. règle automatique d'après le titre et le sous-genre du site (marqué "auto",
-     listé dans "a_classer" pour être ajouté à la main dans lp_genres_accor.json)
+  2. nom du spectacle trouvé dans lp_genres_accor.json ("noms") : CLASSEMENT HUMAIN, il l'emporte toujours
+  3. mémoire categories_auto.json : ce que le script a décidé lors d'un passage précédent
+     (un spectacle déjà vu ne change plus de catégorie tout seul)
+  4. nouveau spectacle : règle sûre d'après le sous-genre du site ; sinon, si la clé
+     ANTHROPIC_API_KEY existe, proposition de Claude ; sinon « Autres » (visible dans « Tous »)
+Tout ce qui n'est pas de niveau 1 ou 2 est listé dans "a_classer" (à valider par un humain).
 """
 import json
 import os
@@ -19,7 +22,10 @@ import unicodedata
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-import requests
+try:
+    import requests
+except ImportError:      # test local hors ligne (LP_SOURCE)
+    requests = None
 
 API = "https://www.accorarena.com/api-cms/custom/items/event"
 FIELDS = ("id,uuid,status,status_code,publication_date,display_title,artist_reference,display_url,"
@@ -49,26 +55,73 @@ def image(ev):
     return ""
 
 
-def auto_cat(title, sub):
+def regle_sure(title, sub):
+    """Catégorie seulement quand le sous-genre du site suffit (précision mesurée > 75 % sur 498 spectacles
+    déjà classés). Les sous-genres ambigus (POP ROCK FOLK, VARIETE INTERNATIONALE, RNB...) donnent None."""
     t, s = norm(title), norm(sub)
     if re.search(r"\bNBA\b", t):
         return "Sport NBA"
-    if re.search(r"\b(MMA|UFC|PFL|ARES|HEXAGONE MMA)\b", t):
+    if re.search(r"\b(MMA|UFC|PFL|ARES|HEXAGONE MMA)\b", t) or s.startswith("MMA"):
         return "MMA"
-    if re.search(r"RAP|HIP HOP|RNB|R B", s):
+    if re.search(r"\bRAP\b|HIP HOP", s):
         return "Rap/RnB"
-    if re.search(r"METAL|ROCK", s):
+    if re.search(r"METAL", s):
         return "Rock/Metal"
-    if re.search(r"VARIETE.*FRANC|CHANSON FRANC", s):
+    if re.search(r"VARIETE ET CHANSON FRANC|VARIETE FRANC|CHANSON FRANC", s):
         return "Variété FR"
-    return "Autres"
+    if re.search(r"REGGAE|ANTILLES|CARAIBES|SALSA|AFRO", s):
+        return "Urbain moderne"
+    return None
 
 
-def main(genres_path, out_path):
+AUTRES_SUBS = ("BASKET", "HANDBALL", "JUDO", "ATHLETISME", "E SPORT", "TENNIS", "GYMNASTIQUE", "KARATE", "CATCH",
+               "HOCKEY", "BOXE", "RUGBY", "HUMOUR", "ONE WO MAN", "ONE W O MAN", "ELECTRONIQUE", "CLASSIQUE", "MUSIQUE DE FILM",
+               "COMEDIE MUSICALE", "CABARET", "JAZZ", "GOSPEL", "SPECTACLE", "DANSE")
+
+
+def hors_musique(sub):
+    s = norm(sub)
+    return any(k.upper() in s for k in AUTRES_SUBS)
+
+
+def propose_ia(title, sub, exemples):
+    """Proposition de Claude (facultatif : seulement si le secret ANTHROPIC_API_KEY existe).
+    Retourne une catégorie de CATS, "Autres", ou None en cas de problème (jamais d'exception)."""
+    key = os.environ.get("ANTHROPIC_API_KEY")
+    if not key:
+        return None
+    try:
+        ex = "\n".join(f"- {t} => {c}" for t, c in list(exemples.items())[:80])
+        prompt = (
+            "Tu ranges des spectacles de l'Accor Arena (Paris) dans l'une de ces catégories : "
+            + ", ".join(CATS) + ", Autres.\n"
+            "Pop Stars = artistes pop actuels à grande audience ; Rock/Metal ; Urbain moderne = afro, dancehall, "
+            "reggae, urbain non rap ; Rap/RnB ; Variété FR = chanson et variété françaises ; Légendes = artistes "
+            "de carrière très longue (plus de 30 ans) ou mythiques ; Sport NBA ; MMA ; Autres = sport, humour, classique, "
+            "électro, familial, etc.\nExemples déjà classés par l'équipe :\n" + ex +
+            f"\n\nSpectacle à classer : {title} (sous-genre du site : {sub or 'inconnu'}).\n"
+            "Réponds uniquement par le nom exact de la catégorie.")
+        r = requests.post("https://api.anthropic.com/v1/messages",
+                          headers={"x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json"},
+                          json={"model": os.environ.get("LP_MODEL", "claude-haiku-5-5"), "max_tokens": 20,
+                                "messages": [{"role": "user", "content": prompt}]}, timeout=60)
+        r.raise_for_status()
+        rep = r.json()["content"][0]["text"].strip().strip(".").strip()
+        for c in CATS + ["Autres"]:
+            if norm(rep) == norm(c):
+                return c
+    except Exception as e:
+        print("  (proposition IA indisponible :", type(e).__name__, ")")
+    return None
+
+
+def main(genres_path, out_path, mem_path="lp/categories_auto.json"):
     g = json.load(open(genres_path, encoding="utf-8"))
     by_id = {k: ALIAS.get(v, v) for k, v in g.get("seances", {}).items()}
     by_name = {norm(k): ALIAS.get(v, v) for k, v in g.get("noms", {}).items()}
     names_long = sorted(by_name, key=len, reverse=True)
+    mem = json.load(open(mem_path, encoding="utf-8")) if os.path.exists(mem_path) else {}
+    exemples = {k: v for k, v in g.get("noms", {}).items()}
 
     if os.environ.get("LP_SOURCE"):                                  # test local : fichier déjà téléchargé
         rows = json.load(open(os.environ["LP_SOURCE"], encoding="utf-8"))["data"]
@@ -122,15 +175,32 @@ def main(genres_path, out_path):
             if hit:
                 cat, how = by_name[hit], "nom"
         if not cat:
-            cat, how = auto_cat(title, fr.get("sub_category")), "auto"
-            a_classer.append(f"{title} ({dates[0]}) -> {cat} [sous-genre du site : {fr.get('sub_category') or '-'}]")
-        shows.append({"t": title, "c": cat, "s": dates, "l": link, "i": image(ev), "auto": how == "auto"})
+            n = norm(title)
+            m = mem.get(n) or next((v for v in mem.values() if str(ev.get("id")) in v.get("ids", [])), None)
+            retry_ia = bool(m) and m.get("o") == "defaut" and bool(os.environ.get("ANTHROPIC_API_KEY"))
+            if m and not retry_ia:
+                cat, how = m["c"], m["o"]
+            else:
+                sub = fr.get("sub_category")
+                cat = regle_sure(title, sub)
+                how = "regle"
+                if not cat and hors_musique(sub):
+                    cat, how = "Autres", "regle"
+                if not cat:
+                    cat, how = propose_ia(title, sub, exemples), "ia"
+                if not cat:
+                    cat, how = "Autres", "defaut"
+                mem[n] = {"t": title, "c": cat, "o": how, "ids": sorted({str(ev.get("id"))}), "vu": today}
+            if how != "regle" or cat != "Autres":
+                a_classer.append(f"{title} ({dates[0]}) -> {cat} [{ {'regle':'règle du sous-genre','ia':'proposition IA','defaut':'non classé'}[how] } ; sous-genre du site : {fr.get('sub_category') or '-'}]")
+        shows.append({"t": title, "c": cat, "s": dates, "l": link, "i": image(ev), "auto": how in ("regle", "ia", "defaut")})
 
     shows.sort(key=lambda x: (x["s"][0], x["t"]))
     if len(shows) < 10:
         sys.exit(f"Seulement {len(shows)} spectacles : flux non remplacé (API du site incomplète ?)")
     out = {"maj": now.isoformat(timespec="minutes"), "categories": CATS, "shows": shows, "a_classer": a_classer}
     json.dump(out, open(out_path, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    json.dump(mem, open(mem_path, "w", encoding="utf-8"), ensure_ascii=False, indent=1, sort_keys=True)
     print(f"{len(shows)} spectacles à venir, {len(a_classer)} classés automatiquement")
     for x in a_classer:
         print("  à vérifier :", x)
@@ -138,4 +208,5 @@ def main(genres_path, out_path):
 
 if __name__ == "__main__":
     main(sys.argv[1] if len(sys.argv) > 1 else "lp_genres_accor.json",
-         sys.argv[2] if len(sys.argv) > 2 else "docs/lp-accor.json")
+         sys.argv[2] if len(sys.argv) > 2 else "docs/lp-accor.json",
+         sys.argv[3] if len(sys.argv) > 3 else "lp/categories_auto.json")

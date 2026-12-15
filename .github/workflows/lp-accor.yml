@@ -8,10 +8,14 @@ on:
 
 permissions:
   contents: write
+  issues: write
 
 concurrency:
   group: flux-lp-accor
   cancel-in-progress: false
+
+env:
+  GH_TOKEN: ${{ github.token }}
 
 jobs:
   flux:
@@ -24,11 +28,45 @@ jobs:
           python-version: '3.12'
       - run: pip install requests
       - name: Construire docs/lp-accor.json
-        run: python lp/lp_accor.py lp/lp_genres_accor.json docs/lp-accor.json
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}   # facultatif : sans clé, règles sûres seulement
+        run: python lp/lp_accor.py lp/lp_genres_accor.json docs/lp-accor.json lp/categories_auto.json
       - name: Publier
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add docs/lp-accor.json
+          git add docs/lp-accor.json lp/categories_auto.json
           git diff --staged --quiet || git commit -m "Flux LP Accor Arena"
           for i in 1 2 3; do git pull --rebase origin main && git push && break; sleep 10; done
+      - name: Ticket « spectacles à valider » (ouvert, mis à jour ou fermé)
+        run: |
+          TITRE="Spectacles à valider (catégorie proposée automatiquement)"
+          python3 - <<'PY' > corps.md
+          import json
+          d = json.load(open("docs/lp-accor.json", encoding="utf-8"))
+          print("Ces spectacles à venir n'ont pas encore été classés par une personne. Ils s'affichent déjà sur la page avec la catégorie proposée.\n")
+          for x in d["a_classer"]:
+              print("- " + x)
+          print("\n**Pour valider ou corriger :** ouvrir `lp/lp_genres_accor.json`, section `noms`, ajouter une ligne `\"Titre exact\": \"Catégorie\"`, enregistrer (« Commit changes »). Le ticket se vide à la mise à jour suivante.")
+          print("Catégories : Pop Stars, Rock/Metal, Urbain moderne, Rap/RnB, Variété FR, Légendes, Sport NBA, MMA.")
+          PY
+          N=$(python3 -c 'import json;print(len(json.load(open("docs/lp-accor.json",encoding="utf-8"))["a_classer"]))')
+          NUM=$(gh issue list --state open --search "\"$TITRE\" in:title" --json number --jq '.[0].number // empty')
+          if [ "$N" -gt 0 ]; then
+            if [ -n "$NUM" ]; then gh issue edit "$NUM" --body-file corps.md; else gh issue create --title "$TITRE" --body-file corps.md; fi
+          elif [ -n "$NUM" ]; then
+            gh issue close "$NUM" --comment "Tout est classé."
+          fi
+      - name: Fermer l'alerte de panne si elle existe
+        run: |
+          NUM=$(gh issue list --state open --search '"Mise à jour du flux en échec" in:title' --json number --jq '.[0].number // empty')
+          [ -n "$NUM" ] && gh issue close "$NUM" --comment "Le flux fonctionne de nouveau." || true
+      - name: Alerte de panne
+        if: failure()
+        run: |
+          TITRE="Mise à jour du flux en échec"
+          URL="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          NUM=$(gh issue list --state open --search "\"$TITRE\" in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$NUM" ]; then gh issue comment "$NUM" --body "Nouvel échec : $URL"
+          else gh issue create --title "$TITRE" --body "La mise à jour du flux « prochains shows » a échoué : $URL
+          La page continue d'afficher la dernière version du flux (dates passées retirées), mais les nouveautés ne sont plus reprises. Cause probable : l'API du site accorarena.com a changé. Voir lp/LISEZMOI.md."; fi
