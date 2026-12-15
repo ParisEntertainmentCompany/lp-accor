@@ -5,6 +5,9 @@ on:
     - cron: '15 4 * * *'     # tous les jours vers 5h15 / 6h15 (heure de Paris)
     - cron: '15 12 * * *'    # et en milieu de journée (nouvelles annonces)
   workflow_dispatch:
+  push:                      # une correction de catégorie est prise en compte tout de suite
+    paths:
+      - 'lp/lp_genres_accor.json'
 
 permissions:
   contents: write
