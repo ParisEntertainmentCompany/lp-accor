@@ -1,0 +1,6 @@
+- 2026-12-15 | 2026-27 aespa LIVE TOUR–SYNK:Complæxity | Autres → Pop Stars | K-pop
+- 2026-12-15 | KENSHI YONEZU | Autres → Pop Stars | J-pop
+- 2026-12-15 | CALEMA | Autres → Urbain moderne | kizomba/afro
+- 2026-12-15 | MAGIC SYSTEM | Autres → Urbain moderne | zouglou/coupé-décalé
+- 2026-12-15 | THEA | Autres → Pop Stars | pop-folk, album Popstar Speedrun (infoconcert, jds.fr)
+- 2026-12-15 | MOSIMANN | Autres → Variété FR | chanteur pop issu de Star Academy (infoconcert, parissecret)
