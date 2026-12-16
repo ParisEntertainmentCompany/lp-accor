@@ -1,5 +1,5 @@
 {
- "maj": "2026-12-16T16:20+01:00",
+ "maj": "2026-12-16T22:00+01:00",
  "categories": [
   "Pop Stars",
   "Rock/Metal",
@@ -571,6 +571,16 @@
    "auto": false
   },
   {
+   "t": "NIRO",
+   "c": "Rap/RnB",
+   "s": [
+    "2027-10-08"
+   ],
+   "l": "https://www.accorarena.com/fr/programmation/niro--8a28d",
+   "i": "https://www.accorarena.com/uploads/aha/generated/w400,h400,fcrop,q85/4447a387-65d3-4473-80d5-80810fb63e06.jpg",
+   "auto": true
+  },
+  {
    "t": "Julien Clerc",
    "c": "Légendes",
    "s": [
@@ -620,6 +630,16 @@
    "l": "https://www.accorarena.com/fr/programmation/eddy-de-pretto--3b8f8",
    "i": "https://www.accorarena.com/uploads/aha/generated/w400,h400,fcrop,q85/40bd2306-f3e5-4aab-a45a-a775cb09b1c8.jpg",
    "auto": false
+  },
+  {
+   "t": "ALPHA WANN",
+   "c": "Rap/RnB",
+   "s": [
+    "2027-11-03"
+   ],
+   "l": "https://www.accorarena.com/fr/programmation/alpha-wann--1248b",
+   "i": "https://www.accorarena.com/uploads/aha/generated/w400,h400,fcrop,q85/0df896a2-4951-46ae-9128-57af5e0aa315.jpg",
+   "auto": true
   },
   {
    "t": "Michel Polnareff",
@@ -747,7 +767,8 @@
    "t": "GAËL FAYE",
    "c": "Variété FR",
    "s": [
-    "2027-12-10"
+    "2027-12-10",
+    "2028-03-09"
    ],
    "l": "https://www.accorarena.com/fr/programmation/gael-faye--0da70",
    "i": "https://www.accorarena.com/uploads/aha/generated/w400,h400,fcrop,q85/cbc07ffa-6585-4f21-a8ad-1489bb10cb79.jpg",
@@ -858,5 +879,8 @@
    "auto": false
   }
  ],
- "a_classer": []
+ "a_classer": [
+  "ALPHA WANN (2027-11-03) -> Rap/RnB [règle du sous-genre ; sous-genre du site : RAP HIP-HOP SLAM]",
+  "NIRO (2027-10-08) -> Rap/RnB [règle du sous-genre ; sous-genre du site : RAP HIP-HOP SLAM]"
+ ]
 }
