@@ -1,5 +1,5 @@
 {
- "maj": "2026-12-28T23:22+01:00",
+ "maj": "2026-12-29T13:25+01:00",
  "categories": [
   "Pop Stars",
   "Rock/Metal",
@@ -11,16 +11,6 @@
   "MMA"
  ],
  "shows": [
-  {
-   "t": "Orelsan",
-   "c": "Rap/RnB",
-   "s": [
-    "2026-12-28"
-   ],
-   "l": "https://www.accorarena.com/fr/programmation/orelsan--542ab",
-   "i": "https://www.accorarena.com/uploads/aha/generated/w400,h400,fcrop,q85/7a0f72dc-6b89-4537-8880-b2f809e83018.jpg",
-   "auto": false
-  },
   {
    "t": "PARIS BASKETBALL vs ÉTOILE ROUGE DE BELGRADE",
    "c": "Autres",
